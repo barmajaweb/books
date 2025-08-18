@@ -316,6 +316,38 @@
                 height: 98%;
             }
         }
+        .book-card iframe {
+    pointer-events: none; 
+    border-radius: 15px;
+}
+.audio-controls {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    .audio-controls button {
+        background: linear-gradient(135deg, #ff7e5f, #feb47b);
+        border: none;
+        border-radius: 20px;
+        color: white;
+        font-size: 16px;
+        padding: 5px 5px;
+        cursor: pointer;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        transition: all 0.3s ease;
+    }
+
+    .audio-controls button:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+    }
+
+    .audio-controls button:active {
+        transform: translateY(1px);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
     
     </style>
 </head>
@@ -358,7 +390,7 @@
             </div>
         </div>
     </div>
-
+     <script src="https://w.soundcloud.com/player/api.js"></script>
     <script>
         // 📖 هنا تضع كتبك - يمكنك إضافة أو تعديل الكتب من هنا
         const books = [
@@ -380,7 +412,8 @@
     description: "الجزء الأول من سلسلة أرض زيكولا يأخذ القارئ في رحلة مليئة بالمغامرات والتحديات في عالم خيالي، حيث يواجه الأبطال مخلوقات غريبة وألغازًا غامضة ويتعلمون قيم الشجاعة والصداقة.",
     url: "https://online.fliphtml5.com/barmaja/ufmd/",
     coverImage: "https://www.alarabimag.com/images/thumbs/mid/22375.webp",
-    icon: "📖"
+    icon: "📖",
+     audioUrl: "https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/1374444961&color=%23ff5500&auto_play=false&hide_related=false&show_comments=true&show_user=true&show_reposts=false&show_teaser=true&visual=true"
 },{
     id: 3,
     title: "أرض زيكولا – الجزء الثاني",
@@ -389,7 +422,8 @@
     description: "الجزء الثاني من سلسلة أرض زيكولا، حيث يستمر الأبطال في مغامرتهم المثيرة، ويواجهون تحديات جديدة، ألغاز أكثر تعقيدًا، ومخاطر غير متوقعة، مع مزيد من الإثارة والغموض.",
     url: "https://online.fliphtml5.com/barmaja/quaw/",  // ضع رابط الجزء الثاني إذا كان متاحًا منفصلاً
     coverImage: "https://boxybook.com/wp-content/uploads/2019/05/%D8%A7%D8%B1%D8%B6-%D8%B2%D9%8A%D9%83%D9%88%D9%84%D8%A7-%D8%A7%D9%84%D8%AC%D8%B2%D8%A1-%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%89.jpg",
-    icon: "📖"
+    icon: "📖",
+     audioUrl: "https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/1374492610&color=%23ff5500&auto_play=false&hide_related=false&show_comments=true&show_user=true&show_reposts=false&show_teaser=true&visual=true",
 },{
     id: 4,
     title: "أرض زيكولا – الجزء الثالث",
@@ -499,104 +533,177 @@
         ];
 
         // وظائف الموقع - لا تحتاج لتعديل هذا الجزء
-        function displayBooks() {
-            const booksGrid = document.getElementById('booksGrid');
-            const categories = [...new Set(books.map(book => book.category))];
-            
-            // تحديث الإحصائيات
-            document.getElementById('totalBooks').textContent = books.length;
-            document.getElementById('totalCategories').textContent = categories.length;
-            
-            booksGrid.innerHTML = books.map(book => `
-                <div class="book-card" data-book-id="${book.id}">
-                    <div class="book-cover ${book.coverImage ? 'custom-image' : ''}" 
-                         ${book.coverImage ? `style="background-image: url('${book.coverImage}')"` : ''}>
-                        ${!book.coverImage ? `<span class="book-icon">${book.icon || '📚'}</span>` : ''}
-                    </div>
-                    <div class="book-info">
-                        <div class="book-category">${book.category}</div>
-                        <div class="book-title">${book.title}</div>
-                        <div class="book-author">بقلم: ${book.author}</div>
-                        <div class="book-description">${book.description}</div>
-                        <div class="book-actions">
-                            <button class="btn btn-read" onclick="openBook(${book.id})">
-                                📖 قراءة الكتاب
-                            </button>
-                        </div>
-                    </div>
+      let audioWidgets = {}; // لتخزين iframe الصوت والتحكم
+
+    // عرض الكتب
+    function displayBooks() {
+        const booksGrid = document.getElementById('booksGrid');
+        const categories = [...new Set(books.map(book => book.category))];
+
+        document.getElementById('totalBooks').textContent = books.length;
+        document.getElementById('totalCategories').textContent = categories.length;
+
+        booksGrid.innerHTML = books.map(book => `
+            <div class="book-card" data-book-id="${book.id}">
+                <div class="book-cover ${book.coverImage ? 'custom-image' : ''}" 
+                     ${book.coverImage ? `style="background-image: url('${book.coverImage}')"` : ''}>
+                    ${!book.coverImage ? `<span class="book-icon">${book.icon || '📚'}</span>` : ''}
                 </div>
-            `).join('');
-        }
+                <div class="book-info">
+                    <div class="book-category">${book.category}</div>
+                    <div class="book-title">${book.title}</div>
+                    <div class="book-author">بقلم: ${book.author}</div>
+                    <div class="book-description">${book.description}</div>
+                    <div class="book-actions">
+                        <button class="btn btn-read" onclick="openBook(${book.id})">📖 قراءة الكتاب</button>
+                        ${book.audioUrl ? `<button class="btn btn-audio" onclick="playAudio(${book.id})">🎵 استماع للقصة</button>` : ''}
+                    </div>
+                    ${book.audioUrl ? `
+                    <div id="audioControls${book.id}" style="margin-top:5px; display:none; gap:5px;">
+                        <button onclick="toggleAudio(${book.id})">▶/⏸</button>
+                        <button onclick="seekAudio(${book.id}, -10)">⏪ 10 ثواني</button>
+                        <button onclick="seekAudio(${book.id}, 10)">10 ثواني ⏩</button>
+                    </div>` : ''}
+                </div>
+            </div>
+        `).join('');
+    }
 
-        function openBook(bookId) {
-            const book = books.find(b => b.id === bookId);
-            if (book) {
-                document.getElementById('modalBookTitle').textContent = book.title;
-                const iframe = document.getElementById('bookReader');
-                
-                iframe.src = book.url;
-                document.getElementById('bookModal').style.display = 'block';
-                document.body.style.overflow = 'hidden';
-                
-                // إخفاء العناصر غير المرغوبة بعد التحميل
-                iframe.onload = function() {
-                    try {
-                        setTimeout(() => {
-                            // محاولة إخفاء العلامة المائية والشعارات فقط
-                            const style = iframe.contentDocument.createElement('style');
-                            style.textContent = `
-                                /* إخفاء الشعارات والعلامات المائية فقط */
-                                .watermark, .logo, [class*="watermark"], [class*="logo"], 
-                                [class*="brand"], .fliphtml5-watermark, .fliphtml5-logo,
-                                [href*="fliphtml5"], [class*="copyright"],
-                                div[style*="position: absolute"][style*="bottom: 0"],
-                                div[style*="position: fixed"][style*="bottom: 0"] {
-                                    display: none !important;
-                                    visibility: hidden !important;
-                                    opacity: 0 !important;
-                                }
-                                
-                                /* الحفاظ على أزرار التنقل */
-                                .next-btn, .prev-btn, .page-btn, .navigation,
-                                [class*="next"], [class*="prev"], [class*="page"],
-                                [class*="control"], [class*="button"], [class*="nav"] {
-                                    display: block !important;
-                                    visibility: visible !important;
-                                    opacity: 1 !important;
-                                }
-                            `;
-                            iframe.contentDocument.head.appendChild(style);
-                        }, 1500);
-                    } catch(e) {
-                        // في حالة عدم القدرة على الوصول للمحتوى بسبب CORS
-                        console.log('استخدام الأغطية الخارجية لإخفاء العلامة المائية');
-                    }
-                };
-            }
-        }
+    // فتح الكتاب
+    function openBook(bookId) {
+        const book = books.find(b => b.id === bookId);
+        if (!book) return;
 
-        function closeBookReader() {
-            document.getElementById('bookModal').style.display = 'none';
-            document.getElementById('bookReader').src = '';
-            document.body.style.overflow = 'auto'; // إعادة تفعيل التمرير
-        }
+        document.getElementById('modalBookTitle').textContent = book.title;
+        const iframe = document.getElementById('bookReader');
+        iframe.src = book.url;
+        document.getElementById('bookModal').style.display = 'block';
+        document.body.style.overflow = 'hidden';
+    }
 
-        // إغلاق النافذة عند النقر خارجها أو الضغط على Escape
-        window.onclick = function(event) {
-            const modal = document.getElementById('bookModal');
-            if (event.target === modal) {
-                closeBookReader();
-            }
-        }
+    function closeBookReader() {
+        document.getElementById('bookModal').style.display = 'none';
+        document.getElementById('bookReader').src = '';
+        document.body.style.overflow = 'auto';
+    }
 
-        document.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape') {
-                closeBookReader();
-            }
+    window.onclick = function(event) {
+        const modal = document.getElementById('bookModal');
+        if (event.target === modal) closeBookReader();
+    }
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') closeBookReader();
+    });
+
+    // تشغيل القصة الصوتية
+   function playAudio(bookId) {
+    const book = books.find(b => b.id === bookId);
+    if (!book || !book.audioUrl) return;
+
+    const container = document.querySelector(`.book-card[data-book-id='${bookId}'] .book-info`);
+
+    // إزالة أي iframe صوت موجود
+    if (audioWidgets[bookId]) audioWidgets[bookId].iframe.remove();
+
+    // إنشاء iframe جديد للصوت
+    const iframe = document.createElement('iframe');
+    iframe.id = `audioPlayer${bookId}`;
+    iframe.width = '100%';
+    iframe.height = '80';
+    iframe.scrolling = 'no';
+    iframe.frameBorder = 'no';
+    iframe.allow = 'autoplay';
+    iframe.src = book.audioUrl;
+    container.appendChild(iframe);
+
+    // إنشاء الـ widget الخاص بسوند كلاود
+    const widget = SC.Widget(iframe);
+    audioWidgets[bookId] = { widget, iframe };
+
+    // إنشاء أزرار التحكم الجميلة
+    const controls = document.getElementById(`audioControls${bookId}`);
+    if (controls) {
+        controls.innerHTML = `
+            <div class="audio-controls">
+                <button onclick="toggleAudio(${bookId})">▶/⏸</button>
+                <button onclick="seekAudio(${bookId}, -10)">⏪ 10 ثواني</button>
+                <button onclick="seekAudio(${bookId}, 10)">10 ثواني ⏩</button>
+                <span id="audioTime${bookId}">00:00 / 00:00</span>
+            </div>
+        `;
+        controls.style.display = 'flex';
+    }
+
+    // تحديث الوقت الحالي والمدة الكاملة كل ثانية
+    setInterval(() => {
+        if (!audioWidgets[bookId]) return;
+        widget.getPosition(position => {
+            widget.getDuration(duration => {
+                document.getElementById(`audioTime${bookId}`).textContent = 
+                    formatTime(position) + ' / ' + formatTime(duration);
+            });
         });
+    }, 1000);
+}
 
-        // عرض الكتب عند تحميل الصفحة
-        displayBooks();
+// دالة تحويل الوقت بالميلي ثانية إلى HH:MM:SS
+function formatTime(ms) {
+    const totalSeconds = Math.floor(ms / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    if (hours > 0) {
+        return `${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+    } else {
+        return `${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+    }
+}
+
+// دوال التحكم في الصوت
+function toggleAudio(bookId) {
+    const widget = audioWidgets[bookId]?.widget;
+    if (!widget) return;
+    widget.isPaused(paused => {
+        if (paused) widget.play();
+        else widget.pause();
+    });
+}
+
+function seekAudio(bookId, seconds) {
+    const widget = audioWidgets[bookId]?.widget;
+    if (!widget) return;
+    widget.getPosition(pos => {
+        let newPos = pos + (seconds * 1000);
+        if (newPos < 0) newPos = 0;
+        widget.seekTo(newPos);
+    });
+}
+
+
+    function toggleAudio(bookId) {
+        const widget = audioWidgets[bookId]?.widget;
+        if (!widget) return;
+
+        widget.isPaused(paused => {
+            if (paused) widget.play();
+            else widget.pause();
+        });
+    }
+
+    function seekAudio(bookId, seconds) {
+        const widget = audioWidgets[bookId]?.widget;
+        if (!widget) return;
+
+        widget.getPosition(pos => {
+            let newPos = pos + seconds * 1000;
+            if (newPos < 0) newPos = 0;
+            widget.seekTo(newPos);
+        });
+    }
+
+    // تشغيل عند تحميل الصفحة
+    displayBooks();
     </script>
 </body>
 </html>
+
